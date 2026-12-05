@@ -3,6 +3,9 @@
 # file system synchronized groups (the Sources build phase is empty), so the build is run manually.
 name: CodeQL
 
+# Analyze (swift) は macOS の runner を 5 分以上使うため PR の push では動かさない。
+# 次の行の印がある workflow は、auto-merge-pr.sh がマージの前に PR の head で起動して成功を確かめる
+# dispatch-before-merge: paths-ignore=\.md$
 on:
   push:
     branches: [main]
@@ -12,9 +15,14 @@ on:
     - cron: "0 3 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: Analyze (swift)
+    if: github.event_name != 'pull_request'
     # CodeQL の Swift の解析は macOS 27・Xcode 27 以上に対応していない。
     # macos-latest が macOS 27 に進んでも解析が止まらないよう、版を固定する
     runs-on: macos-26
